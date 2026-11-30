@@ -4,38 +4,31 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/select-native";
 import type { AdminProductItem } from "@/lib/admin/catalog/catalog-queries";
+import JsBarcode from "jsbarcode";
 import { Minus, Plus, Printer, Tag, X } from "lucide-react";
 import * as React from "react";
 
 export function BarcodeSvg({ value, height = 28 }: { value: string; height?: number }) {
-  const chars = value.split("");
-  const bars: number[] = [2, 1, 1, 2];
-  chars.forEach((char) => {
-    const code = char.charCodeAt(0);
-    bars.push((code % 3) + 1, ((code >> 1) % 2) + 1, ((code >> 2) % 3) + 1, 1);
-  });
-  bars.push(2, 3, 1, 1, 2);
+  const svgRef = React.useRef<SVGSVGElement>(null);
 
-  const totalWidth = bars.reduce((acc, b) => acc + b, 0);
-  let currentX = 0;
+  React.useEffect(() => {
+    if (svgRef.current && value) {
+      try {
+        JsBarcode(svgRef.current, value, {
+          format: "CODE128",
+          height,
+          displayValue: false,
+          margin: 4,
+          lineColor: "#000000",
+          background: "#ffffff",
+        });
+      } catch {
+        // If value is invalid for CODE128, render nothing — SKU should always be valid ASCII
+      }
+    }
+  }, [value, height]);
 
-  return (
-    <svg
-      viewBox={`0 0 ${totalWidth} ${height}`}
-      className="h-7 w-full"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      {bars.map((w, idx) => {
-        const x = currentX;
-        currentX += w;
-        if (idx % 2 === 0) {
-          return <rect key={idx} x={x} y={0} width={w} height={height} fill="#000000" />;
-        }
-        return null;
-      })}
-    </svg>
-  );
+  return <svg ref={svgRef} className="mx-auto block w-full" aria-label={`Barcode: ${value}`} />;
 }
 
 export interface AdminProductBarcodeModalProps {
