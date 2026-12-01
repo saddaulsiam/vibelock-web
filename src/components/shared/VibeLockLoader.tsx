@@ -290,7 +290,7 @@ export default function VibeLockLoader({
         {/* Brand Name Typography */}
         <div className="mt-6 flex flex-col items-center text-center">
           <Image
-            src="/logo/workmark/vibelock_wordmark_black_transparent.svg"
+            src="/logo/wordmark/vibelock_wordmark_black_transparent.svg"
             alt="VibeLock"
             width={220}
             height={88}

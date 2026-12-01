@@ -44,7 +44,7 @@ export async function Header({
             </div>
             {/* VibeLock Wordmark */}
             <Image
-              src="/logo/workmark/vibelock_wordmark_white_transparent.svg"
+              src="/logo/wordmark/vibelock_wordmark_white_transparent.svg"
               alt="VibeLock"
               width={160}
               height={64}

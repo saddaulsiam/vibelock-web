@@ -30,7 +30,7 @@ import { PosReturnModal } from "./pos-return-modal";
 import { PosReturnReceipt } from "./pos-return-receipt";
 import { PosShiftModal } from "./pos-shift-modal";
 import { PosShiftZReport } from "./pos-shift-z-report";
-import { PosThermalReceipt } from "./pos-thermal-receipt";
+import { PosThermalReceipt, type PosReceiptStoreSettings } from "./pos-thermal-receipt";
 
 const PARKED_CARTS_STORAGE_KEY = "vibelock_pos_parked_carts";
 
@@ -78,6 +78,7 @@ interface PosViewProps {
   cashierName: string;
   cashierRole: string;
   initialShift?: PosShiftSummary | null;
+  storeSettings?: PosReceiptStoreSettings;
 }
 
 export function PosView({
@@ -86,6 +87,7 @@ export function PosView({
   cashierName,
   cashierRole,
   initialShift,
+  storeSettings,
 }: PosViewProps) {
   // Real-time Internet Connectivity Guard
   const router = useRouter();
@@ -562,7 +564,7 @@ export function PosView({
         </section>
 
         {/* Desktop Section: Billing Cart Panel (35-40% width, permanently visible on lg+) */}
-        <aside className="border-vl-white-500 z-10 hidden h-full w-96 border-l shadow-md lg:block lg:w-[400px] xl:w-[460px]">
+        <aside className="border-vl-white-500 z-10 hidden h-full w-96 border-l shadow-md lg:block lg:w-100 xl:w-115">
           <PosCartPanel
             cartItems={cartItems}
             customerPhone={customerPhone}
@@ -620,7 +622,7 @@ export function PosView({
         )}
 
         {/* Mobile & Tablet Floating Cart Bar (< lg) */}
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-2.5 sm:p-3 lg:hidden">
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-black/85 via-black/45 to-transparent p-2.5 sm:p-3 lg:hidden">
           <Button
             type="button"
             variant="ghost"
@@ -647,7 +649,7 @@ export function PosView({
             </div>
 
             <div className="flex items-center space-x-2 sm:space-x-2.5">
-              <span className="font-heading text-vl-cyan font-mono text-base font-black sm:text-lg">
+              <span className="font-heading text-vl-cyan text-base font-black sm:text-lg">
                 ৳{grandTotal.toFixed(0)}
               </span>
               <div className="bg-vl-cyan font-heading text-vl-black rounded-xl px-2.5 py-1 text-xs font-black shadow-xs sm:px-3 sm:py-1.5">
@@ -729,7 +731,12 @@ export function PosView({
       />
 
       {/* Thermal Cash Memo Receipt Modal */}
-      <PosThermalReceipt receipt={receiptData} isOpen={isReceiptOpen} onNewSale={handleNewSale} />
+      <PosThermalReceipt
+        receipt={receiptData}
+        isOpen={isReceiptOpen}
+        onNewSale={handleNewSale}
+        storeSettings={storeSettings}
+      />
     </div>
   );
 }

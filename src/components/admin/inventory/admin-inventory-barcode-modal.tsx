@@ -1,5 +1,6 @@
 "use client";
 
+import { BarcodeSvg } from "@/components/admin/products/admin-product-barcode-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/select-native";
@@ -8,28 +9,7 @@ import JsBarcode from "jsbarcode";
 import { Minus, Plus, Printer, Tag, X } from "lucide-react";
 import * as React from "react";
 
-export function BarcodeSvg({ value, height = 28 }: { value: string; height?: number }) {
-  const svgRef = React.useRef<SVGSVGElement>(null);
-
-  React.useEffect(() => {
-    if (svgRef.current && value) {
-      try {
-        JsBarcode(svgRef.current, value, {
-          format: "CODE128",
-          height,
-          displayValue: false,
-          margin: 4,
-          lineColor: "#000000",
-          background: "#ffffff",
-        });
-      } catch {
-        // If value is invalid for CODE128, render nothing — SKU should always be valid ASCII
-      }
-    }
-  }, [value, height]);
-
-  return <svg ref={svgRef} className="mx-auto block w-full" aria-label={`Barcode: ${value}`} />;
-}
+export { BarcodeSvg };
 
 interface AdminInventoryBarcodeModalProps {
   items: AdminInventoryItem[] | null;
@@ -47,7 +27,7 @@ export function AdminInventoryBarcodeModal({ items, onClose }: AdminInventoryBar
   const [barcodeItemOverrides, setBarcodeItemOverrides] = React.useState<Record<string, number>>(
     {}
   );
-  const [showVariantTuning, setShowVariantTuning] = React.useState<boolean>(false);
+  const [showVariantTuning, setShowVariantTuning] = React.useState<boolean>(true);
 
   const [prevItemsKey, setPrevItemsKey] = React.useState<string | null>(null);
   const currentKey = items ? items.map((i) => i.id).join(",") : null;
@@ -57,10 +37,67 @@ export function AdminInventoryBarcodeModal({ items, onClose }: AdminInventoryBar
     setBarcodeQuantityMode("one-per-variant");
     setBarcodeCustomQuantity(5);
     setBarcodeItemOverrides({});
-    setShowVariantTuning(false);
+    setShowVariantTuning(true);
   }
 
   if (!items) return null;
+
+  const getItemCount = (id: string, available: number) => {
+    if (barcodeItemOverrides[id] !== undefined) {
+      return barcodeItemOverrides[id];
+    }
+    if (barcodeQuantityMode === "by-stock") {
+      return Math.max(0, available);
+    }
+    if (barcodeQuantityMode === "custom") {
+      return barcodeCustomQuantity;
+    }
+    return 1;
+  };
+
+  const selectedItemCount = items.filter(
+    (item) => getItemCount(item.id, item.available) > 0
+  ).length;
+
+  const totalLabels = items.reduce((acc, item) => acc + getItemCount(item.id, item.available), 0);
+
+  const toggleItemSelection = (id: string, available: number) => {
+    const current = getItemCount(id, available);
+    setBarcodeItemOverrides((prev) => {
+      if (current > 0) {
+        return { ...prev, [id]: 0 };
+      }
+      const fallback =
+        barcodeQuantityMode === "by-stock"
+          ? Math.max(1, available)
+          : barcodeQuantityMode === "custom"
+            ? barcodeCustomQuantity
+            : 1;
+      return { ...prev, [id]: fallback };
+    });
+  };
+
+  const selectAllItems = () => {
+    setBarcodeItemOverrides({});
+  };
+
+  const clearAllItems = () => {
+    const next: Record<string, number> = {};
+    for (const item of items) {
+      next[item.id] = 0;
+    }
+    setBarcodeItemOverrides(next);
+  };
+
+  const selectInStockItems = () => {
+    const next: Record<string, number> = {};
+    for (const item of items) {
+      if (item.available <= 0) {
+        next[item.id] = 0;
+      }
+    }
+    setBarcodeItemOverrides(next);
+  };
 
   return (
     <div className="animate-in fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs duration-150">
@@ -186,27 +223,15 @@ export function AdminInventoryBarcodeModal({ items, onClose }: AdminInventoryBar
           <div className="flex items-center gap-3">
             <div className="bg-vl-dark-900/5 flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs">
               <span className="text-vl-dark-900/60">Total:</span>
-              <span className="text-vl-dark-900 font-bold">
-                {items.reduce((acc, item) => {
-                  if (barcodeItemOverrides[item.id] !== undefined) {
-                    return acc + Math.max(1, barcodeItemOverrides[item.id]);
-                  }
-                  if (barcodeQuantityMode === "by-stock") {
-                    return acc + Math.max(1, item.available > 0 ? item.available : 1);
-                  }
-                  if (barcodeQuantityMode === "custom") {
-                    return acc + Math.max(1, barcodeCustomQuantity);
-                  }
-                  return acc + 1;
-                }, 0)}
-              </span>
-              <span className="text-vl-dark-900/60">Labels</span>
+              <span className="text-vl-dark-900 font-bold">{totalLabels}</span>
+              <span className="text-vl-dark-900/60">{totalLabels === 1 ? "Label" : "Labels"}</span>
             </div>
 
             <Button
               type="button"
               variant="primary"
               size="sm"
+              disabled={totalLabels === 0}
               onClick={() => window.print()}
               className="gap-2"
             >
@@ -216,10 +241,10 @@ export function AdminInventoryBarcodeModal({ items, onClose }: AdminInventoryBar
           </div>
         </div>
 
-        {/* Individual Variant Fine-Tuning Drawer */}
+        {/* Individual Variant Selection & Fine-Tuning Drawer */}
         {items.length > 1 && (
           <div className="border-vl-dark-900/10 border-b bg-white px-5 py-2">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <Button
                 type="button"
                 variant="link"
@@ -228,57 +253,94 @@ export function AdminInventoryBarcodeModal({ items, onClose }: AdminInventoryBar
                 className="text-vl-dark-900 h-auto p-0 font-semibold hover:underline"
               >
                 <span>
-                  {showVariantTuning ? "▲ Hide" : "▼ Fine-tune"} quantities by variant (
-                  {items.length})
+                  {showVariantTuning ? "▲ Hide" : "▼ Select"} variants & quantities (
+                  {selectedItemCount}/{items.length} selected)
                 </span>
               </Button>
-              {Object.keys(barcodeItemOverrides).length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   variant="link"
                   size="xs"
-                  onClick={() => setBarcodeItemOverrides({})}
-                  className="h-auto p-0 text-[11px] text-red-600 hover:underline"
+                  onClick={selectAllItems}
+                  className="text-vl-dark-900/80 hover:text-vl-dark-900 h-auto p-0 text-[11px] hover:underline"
                 >
-                  Reset variant overrides
+                  Select All
                 </Button>
-              )}
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  onClick={clearAllItems}
+                  className="text-vl-dark-900/80 hover:text-vl-dark-900 h-auto p-0 text-[11px] hover:underline"
+                >
+                  Deselect All
+                </Button>
+                {items.some((item) => item.available <= 0) && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    onClick={selectInStockItems}
+                    className="text-vl-dark-900/80 hover:text-vl-dark-900 h-auto p-0 text-[11px] hover:underline"
+                  >
+                    In Stock Only
+                  </Button>
+                )}
+                {Object.keys(barcodeItemOverrides).length > 0 && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    onClick={() => setBarcodeItemOverrides({})}
+                    className="h-auto p-0 text-[11px] text-red-600 hover:underline"
+                  >
+                    Reset
+                  </Button>
+                )}
+              </div>
             </div>
 
             {showVariantTuning && (
               <div className="border-vl-dark-900/10 bg-vl-white-200 mt-2 max-h-36 space-y-1.5 overflow-y-auto rounded-sm border p-2">
                 {items.map((item) => {
-                  const count =
-                    barcodeItemOverrides[item.id] !== undefined
-                      ? barcodeItemOverrides[item.id]
-                      : barcodeQuantityMode === "by-stock"
-                        ? Math.max(1, item.available > 0 ? item.available : 1)
-                        : barcodeQuantityMode === "custom"
-                          ? barcodeCustomQuantity
-                          : 1;
+                  const count = getItemCount(item.id, item.available);
+                  const isSelected = count > 0;
 
                   return (
                     <div
                       key={item.id}
-                      className="border-vl-dark-900/5 flex items-center justify-between gap-2 rounded-xs border bg-white px-2.5 py-1 text-xs"
+                      className={`border-vl-dark-900/5 flex items-center justify-between gap-2 rounded-xs border bg-white px-2.5 py-1 text-xs transition-opacity ${
+                        isSelected ? "opacity-100" : "opacity-55"
+                      }`}
                     >
-                      <div className="min-w-0 flex-1 truncate">
-                        <span className="text-vl-dark-900 font-semibold">{item.product.name}</span>
-                        <span className="text-vl-dark-900/60 ml-2 font-mono text-[10px]">
-                          {item.sku}
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleItemSelection(item.id, item.available)}
+                          className="accent-vl-dark-900 size-3.5 shrink-0 cursor-pointer rounded-xs"
+                        />
+                        <span className="min-w-0 flex-1 truncate">
+                          <span className="text-vl-dark-900 font-semibold">
+                            {item.product.name}
+                          </span>
+                          <span className="text-vl-dark-900/60 ml-2 font-mono text-[10px]">
+                            {item.sku}
+                          </span>
+                          <span className="text-vl-dark-900/50 ml-2 text-[10px]">
+                            {[
+                              item.size ? `Size: ${item.size}` : null,
+                              item.color ? `Color: ${item.color}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" • ") || "Default"}
+                          </span>
+                          <span className="ml-2 text-[10px] text-zinc-400">
+                            (Stock: {item.available})
+                          </span>
                         </span>
-                        <span className="text-vl-dark-900/50 ml-2 text-[10px]">
-                          {[
-                            item.size ? `Size: ${item.size}` : null,
-                            item.color ? `Color: ${item.color}` : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" • ") || "Default"}
-                        </span>
-                        <span className="ml-2 text-[10px] text-zinc-400">
-                          (Stock: {item.available})
-                        </span>
-                      </div>
+                      </label>
 
                       <div className="flex shrink-0 items-center gap-1">
                         <Button
@@ -288,7 +350,7 @@ export function AdminInventoryBarcodeModal({ items, onClose }: AdminInventoryBar
                           onClick={() =>
                             setBarcodeItemOverrides((prev) => ({
                               ...prev,
-                              [item.id]: Math.max(1, count - 1),
+                              [item.id]: Math.max(0, count - 1),
                             }))
                           }
                           className="text-vl-dark-900 size-5 rounded-xs p-0"
@@ -297,12 +359,12 @@ export function AdminInventoryBarcodeModal({ items, onClose }: AdminInventoryBar
                         </Button>
                         <Input
                           type="number"
-                          min="1"
+                          min="0"
                           max="500"
                           value={count}
                           onChange={(e) => {
                             const val = parseInt(e.target.value, 10);
-                            if (!isNaN(val) && val > 0) {
+                            if (!isNaN(val) && val >= 0) {
                               setBarcodeItemOverrides((prev) => ({
                                 ...prev,
                                 [item.id]: Math.min(500, val),
@@ -326,6 +388,22 @@ export function AdminInventoryBarcodeModal({ items, onClose }: AdminInventoryBar
                         >
                           <Plus className="size-2.5" />
                         </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="xs"
+                          disabled={count === Math.min(500, Math.max(0, item.available))}
+                          onClick={() =>
+                            setBarcodeItemOverrides((prev) => ({
+                              ...prev,
+                              [item.id]: Math.min(500, Math.max(0, item.available)),
+                            }))
+                          }
+                          title={`Set quantity to available stock (${item.available})`}
+                          className="text-vl-dark-900 h-5 rounded-xs px-1.5 text-[10px] font-semibold"
+                        >
+                          Stock ({item.available})
+                        </Button>
                       </div>
                     </div>
                   );
@@ -337,60 +415,84 @@ export function AdminInventoryBarcodeModal({ items, onClose }: AdminInventoryBar
 
         {/* Live Tag Preview Grid */}
         <div className="flex-1 overflow-y-auto p-5">
-          <div
-            id="vibelock-inventory-printable-labels"
-            className="flex flex-wrap justify-center gap-3"
-          >
-            {items.flatMap((item) => {
-              const count =
-                barcodeItemOverrides[item.id] !== undefined
-                  ? barcodeItemOverrides[item.id]
-                  : barcodeQuantityMode === "by-stock"
-                    ? Math.max(1, item.available > 0 ? item.available : 1)
-                    : barcodeQuantityMode === "custom"
-                      ? barcodeCustomQuantity
-                      : 1;
+          {totalLabels === 0 ? (
+            <div className="text-vl-dark-900/50 flex h-40 items-center justify-center text-center text-xs">
+              No variants selected. Check at least one variant above to preview and print labels.
+            </div>
+          ) : (
+            <div
+              id="vibelock-inventory-printable-labels"
+              data-label-size={barcodeLabelSize}
+              className="flex flex-wrap justify-center gap-3"
+            >
+              {items.flatMap((item) => {
+                const count = getItemCount(item.id, item.available);
+                if (count <= 0) return [];
 
-              return Array.from({ length: count }, (_, idx) => (
-                <div
-                  key={`${item.id}-${idx}`}
-                  className={`vibelock-inventory-label-card border-vl-dark-900/30 text-vl-dark-900 relative flex flex-col justify-between rounded-sm border border-dashed bg-white p-2 text-center shadow-xs ${
-                    barcodeLabelSize === "compact"
-                      ? "h-[25mm] w-[40mm]"
-                      : barcodeLabelSize === "sheet"
-                        ? "h-[30mm] w-[48mm]"
-                        : "h-[30mm] w-[50mm]"
-                  }`}
-                >
-                  {count > 1 && (
-                    <span className="no-print text-vl-dark-900/40 absolute top-1 right-1 font-mono text-[8px]">
-                      #{idx + 1}
-                    </span>
-                  )}
-                  <div className="border-vl-dark-900/15 border-b pb-0.5">
-                    <span className="text-[9px] font-extrabold tracking-widest uppercase">
-                      VIBELOCK
-                    </span>
+                return Array.from({ length: count }, (_, idx) => (
+                  <div
+                    key={`${item.id}-${idx}`}
+                    className={`vibelock-inventory-label-card border-vl-dark-900/30 relative flex flex-col justify-center overflow-hidden rounded-sm border border-dashed bg-white px-[1mm] py-[1mm] text-center text-black shadow-xs ${
+                      barcodeLabelSize === "compact"
+                        ? "h-[25mm] w-[40mm] gap-[1mm]"
+                        : barcodeLabelSize === "sheet"
+                          ? "h-[30mm] w-[48mm] gap-[1.5mm]"
+                          : "h-[30mm] w-[50mm] gap-[1.5mm]"
+                    }`}
+                  >
+                    {count > 1 && (
+                      <span className="no-print text-vl-dark-900/40 absolute top-0.5 right-1 font-mono text-[8px]">
+                        #{idx + 1}
+                      </span>
+                    )}
+                    {/* Top Info Block: Product Name + Price, Color + Size */}
+                    <div className="flex w-full shrink-0 flex-col gap-1.5">
+                      {/* Row 1: Product Name (left) & Price (right) */}
+                      <div className="flex items-baseline justify-between gap-1.5">
+                        <p
+                          className={`min-w-0 truncate text-left leading-tight font-bold text-black uppercase ${
+                            barcodeLabelSize === "compact" ? "text-[10.5px]" : "text-[11.5px]"
+                          }`}
+                        >
+                          {item.product.name}
+                        </p>
+                        <span
+                          className={`shrink-0 leading-none font-extrabold text-black ${
+                            barcodeLabelSize === "compact" ? "text-[14.5px]" : "text-[17px]"
+                          }`}
+                        >
+                          ৳{item.discountPrice ?? item.sellingPrice}
+                        </span>
+                      </div>
+
+                      {/* Row 2: Color (left) & Size (right) */}
+                      {(item.color || item.size) && (
+                        <div
+                          className={`flex items-center justify-between gap-1.5 leading-none font-bold text-black uppercase ${
+                            barcodeLabelSize === "compact" ? "text-[9.5px]" : "text-[11px]"
+                          }`}
+                        >
+                          <span className="min-w-0 truncate text-left">{item.color || ""}</span>
+                          <span className="shrink-0">{item.size ? `SIZE: ${item.size}` : ""}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Row 3 & 4: Large Centered Barcode + Tight SKU */}
+                    <div className="flex w-full shrink-0 flex-col items-center">
+                      <BarcodeSvg
+                        value={item.sku}
+                        className={barcodeLabelSize === "compact" ? "h-[9mm]" : "h-[11mm]"}
+                      />
+                      <p className="mt-0.5 w-full truncate text-center font-mono text-[7.5px] leading-none font-semibold tracking-wider text-black">
+                        {item.sku}
+                      </p>
+                    </div>
                   </div>
-                  <p className="truncate px-0.5 text-[10px] leading-tight font-semibold">
-                    {item.product.name}
-                  </p>
-                  <div className="flex items-center justify-between px-1 font-mono text-[9px]">
-                    <span>{item.size ? `SIZE: ${item.size}` : ""}</span>
-                    <span className="text-[11px] font-bold">
-                      ৳{item.discountPrice ?? item.sellingPrice}
-                    </span>
-                  </div>
-                  <div className="px-1 py-0.5">
-                    <BarcodeSvg value={item.sku} height={20} />
-                    <p className="text-vl-dark-900/80 font-mono text-[8px] tracking-wider">
-                      {item.sku}
-                    </p>
-                  </div>
-                </div>
-              ));
-            })}
-          </div>
+                ));
+              })}
+            </div>
+          )}
         </div>
 
         <div className="border-vl-dark-900/10 text-vl-dark-900/60 flex items-center justify-between border-t bg-white px-5 py-2.5 text-xs">
@@ -424,23 +526,29 @@ export function AdminInventoryBarcodeModal({ items, onClose }: AdminInventoryBar
             width: 100% !important;
             background: white !important;
             margin: 0 !important;
-            padding: 3mm !important;
+            padding: 0 !important;
             display: flex !important;
             flex-wrap: wrap !important;
-            gap: 2mm !important;
+            gap: 1mm !important;
             justify-content: flex-start !important;
             z-index: 999999 !important;
+          }
+          #vibelock-inventory-printable-labels[data-label-size="sheet"] {
+            padding: 3mm !important;
+            gap: 2mm !important;
           }
           .vibelock-inventory-label-card {
             border: 1px solid #101114 !important;
             page-break-inside: avoid !important;
             break-inside: avoid !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
           .no-print {
             display: none !important;
           }
           @page {
-            margin: 2mm;
+            margin: 1mm;
             size: auto;
           }
         }

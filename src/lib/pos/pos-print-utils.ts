@@ -72,6 +72,9 @@ export function printThermalSlip(elementIdOrElement: string | HTMLElement): void
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
           }
+          p, h1, h2, h3, h4 {
+            margin: 0;
+          }
           .thermal-slip-container {
             width: 72mm;
             max-width: 100%;
@@ -99,12 +102,19 @@ export function printThermalSlip(elementIdOrElement: string | HTMLElement): void
             text-overflow: ellipsis;
             white-space: nowrap;
           }
-          .break-words {
+          .break-words,
+          .wrap-break-word {
             word-wrap: break-word;
             overflow-wrap: break-word;
           }
           .break-all {
             word-break: break-all;
+          }
+          .tabular-nums {
+            font-variant-numeric: tabular-nums;
+          }
+          .tracking-wide {
+            letter-spacing: 0.025em;
           }
           .leading-tight {
             line-height: 1.25;
@@ -117,6 +127,9 @@ export function printThermalSlip(elementIdOrElement: string | HTMLElement): void
           }
           .items-center {
             align-items: center;
+          }
+          .items-baseline {
+            align-items: baseline;
           }
           .justify-between {
             justify-content: space-between;
@@ -140,10 +153,12 @@ export function printThermalSlip(elementIdOrElement: string | HTMLElement): void
           .py-1\\.5 { padding-top: 6px; padding-bottom: 6px; }
           .pb-0\\.5 { padding-bottom: 2px; }
           .pb-1 { padding-bottom: 4px; }
+          .pb-1\\.5 { padding-bottom: 6px; }
           .pb-2 { padding-bottom: 8px; }
           .pb-3 { padding-bottom: 12px; }
           .pt-0\\.5 { padding-top: 2px; }
           .pt-1 { padding-top: 4px; }
+          .pt-1\\.5 { padding-top: 6px; }
           .pt-2 { padding-top: 8px; }
           .pl-1 { padding-left: 4px; }
           .pl-2 { padding-left: 8px; }
@@ -156,11 +171,13 @@ export function printThermalSlip(elementIdOrElement: string | HTMLElement): void
 
           .text-\\[9px\\] { font-size: 9px; }
           .text-\\[10px\\] { font-size: 10px; }
+          .text-\\[10\\.5px\\] { font-size: 10.5px; }
           .text-\\[11px\\] { font-size: 11px; }
-          .text-xs { font-size: 11px; }
+          .text-xs { font-size: 11.5px; }
           .text-sm { font-size: 12px; }
           .text-base { font-size: 13px; }
           .text-lg { font-size: 15px; }
+          .text-xl { font-size: 18px; }
 
           .text-slate-400,
           .text-slate-500,
