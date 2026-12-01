@@ -122,17 +122,10 @@ export function VariantSelector({
     );
 
   const selectSize = (size: string) => {
-    setSelectedSize(size);
-    const selectedColorAvailable = hasAvailableVariant(size, selectedColor);
-    const availableVariant = variants.find((variant) => variant.available && variant.size === size);
-    if (colors.length > 0 && !selectedColorAvailable && availableVariant) {
-      setSelectedColor(availableVariant.color);
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("vl:color-selected", { detail: { color: availableVariant.color } })
-        );
-      }
+    if (colors.length > 0 && selectedColor && !hasAvailableVariant(size, selectedColor)) {
+      return;
     }
+    setSelectedSize(size);
   };
 
   const selectColor = (color: string) => {
@@ -250,32 +243,44 @@ export function VariantSelector({
               const selected = selectedColor === color;
               const dotClass = getColorDotClass(color);
 
+              const disabledTitle = !available ? `${color} is out of stock` : undefined;
+
               return (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => selectColor(color)}
-                  disabled={!available}
-                  aria-pressed={selected}
-                  className={`group focus-visible:ring-vl-cyan relative flex h-7.5 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-bold tracking-wider uppercase transition-all duration-150 focus-visible:ring-2 focus-visible:outline-none sm:h-8 sm:gap-2 sm:px-3 sm:text-xs ${
-                    selected
-                      ? "border-vl-dark-900 bg-vl-dark-900 text-white shadow-xs"
-                      : available
-                        ? "border-vl-dark-900/15 text-vl-dark-900/80 hover:border-vl-dark-900 hover:text-vl-dark-900 bg-white"
-                        : "border-vl-dark-900/10 bg-vl-white-300/40 text-vl-dark-900/35 cursor-not-allowed line-through"
-                  }`}
-                >
-                  <span
-                    className={`size-2 shrink-0 rounded-full sm:size-2.5 ${dotClass} ${
-                      selected && color.toLowerCase().includes("black")
-                        ? "ring-1 ring-white/60"
-                        : ""
+                <span key={color} className="group relative inline-flex">
+                  <button
+                    type="button"
+                    onClick={() => selectColor(color)}
+                    disabled={!available}
+                    title={disabledTitle}
+                    aria-pressed={selected}
+                    className={`focus-visible:ring-vl-cyan relative flex h-7.5 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-bold tracking-wider uppercase transition-all duration-150 focus-visible:ring-2 focus-visible:outline-none sm:h-8 sm:gap-2 sm:px-3 sm:text-xs ${
+                      selected
+                        ? "border-vl-dark-900 bg-vl-dark-900 text-white shadow-xs"
+                        : available
+                          ? "border-vl-dark-900/15 text-vl-dark-900/80 hover:border-vl-dark-900 hover:text-vl-dark-900 bg-white"
+                          : "border-vl-dark-900/10 bg-vl-white-300/40 text-vl-dark-900/35 cursor-not-allowed line-through"
                     }`}
-                    aria-hidden="true"
-                  />
-                  <span>{color}</span>
-                  {!available && <span className="sr-only">, unavailable</span>}
-                </button>
+                  >
+                    <span
+                      className={`size-2 shrink-0 rounded-full sm:size-2.5 ${dotClass} ${
+                        selected && color.toLowerCase().includes("black")
+                          ? "ring-1 ring-white/60"
+                          : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>{color}</span>
+                    {!available && <span className="sr-only">, unavailable</span>}
+                  </button>
+                  {!available && (
+                    <span
+                      role="tooltip"
+                      className="bg-vl-dark-900 pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 rounded-xs px-2 py-1 text-[10px] font-medium whitespace-nowrap text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100"
+                    >
+                      {disabledTitle}
+                    </span>
+                  )}
+                </span>
               );
             })}
           </div>
@@ -298,7 +303,11 @@ export function VariantSelector({
                 categoryPreset={
                   (specifications as { categoryPreset?: string } | null)?.categoryPreset
                 }
-                availableSizes={sizes}
+                availableSizes={
+                  colors.length > 0 && selectedColor
+                    ? sizes.filter((s) => hasAvailableVariant(s, selectedColor))
+                    : sizes.filter((s) => hasAvailableVariant(s, null))
+                }
                 onSelectSize={selectSize}
               />
             )}
@@ -306,28 +315,45 @@ export function VariantSelector({
 
           <div className="flex flex-wrap gap-1.5 sm:gap-2">
             {sizes.map((size) => {
-              const available = variants.some(
-                (variant) => variant.available && variant.size === size
-              );
+              const available =
+                colors.length > 0 && selectedColor
+                  ? hasAvailableVariant(size, selectedColor)
+                  : variants.some((variant) => variant.available && variant.size === size);
               const selected = selectedSize === size;
+              const disabledTitle = !available
+                ? colors.length > 0 && selectedColor
+                  ? `${size} is out of stock in ${selectedColor}`
+                  : `${size} is out of stock`
+                : undefined;
+
               return (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => selectSize(size)}
-                  disabled={!available}
-                  aria-pressed={selected}
-                  className={`focus-visible:ring-vl-cyan flex h-8 min-w-8.5 items-center justify-center rounded-xs border px-2 font-mono text-[11px] font-bold tracking-wider uppercase transition-all duration-150 focus-visible:ring-2 focus-visible:outline-none sm:h-8.5 sm:min-w-9 sm:px-2.5 sm:text-xs ${
-                    selected
-                      ? "border-vl-dark-900 bg-vl-dark-900 text-white shadow-xs"
-                      : available
-                        ? "border-vl-dark-900/15 text-vl-dark-900/80 hover:border-vl-dark-900 hover:text-vl-dark-900 bg-white"
-                        : "border-vl-dark-900/10 bg-vl-white-300/40 text-vl-dark-900/35 cursor-not-allowed border-dashed line-through"
-                  }`}
-                >
-                  <span>{size}</span>
-                  {!available && <span className="sr-only">, unavailable</span>}
-                </button>
+                <span key={size} className="group relative inline-flex">
+                  <button
+                    type="button"
+                    onClick={() => selectSize(size)}
+                    disabled={!available}
+                    title={disabledTitle}
+                    aria-pressed={selected}
+                    className={`focus-visible:ring-vl-cyan flex h-8 min-w-8.5 items-center justify-center rounded-xs border px-2 font-mono text-[11px] font-bold tracking-wider uppercase transition-all duration-150 focus-visible:ring-2 focus-visible:outline-none sm:h-8.5 sm:min-w-9 sm:px-2.5 sm:text-xs ${
+                      selected
+                        ? "border-vl-dark-900 bg-vl-dark-900 text-white shadow-xs"
+                        : available
+                          ? "border-vl-dark-900/15 text-vl-dark-900/80 hover:border-vl-dark-900 hover:text-vl-dark-900 bg-white"
+                          : "border-vl-dark-900/10 bg-vl-white-300/40 text-vl-dark-900/35 cursor-not-allowed border-dashed line-through"
+                    }`}
+                  >
+                    <span>{size}</span>
+                    {!available && <span className="sr-only">, unavailable</span>}
+                  </button>
+                  {!available && (
+                    <span
+                      role="tooltip"
+                      className="bg-vl-dark-900 pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 rounded-xs px-2 py-1 text-[10px] font-medium whitespace-nowrap text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100"
+                    >
+                      {disabledTitle}
+                    </span>
+                  )}
+                </span>
               );
             })}
           </div>

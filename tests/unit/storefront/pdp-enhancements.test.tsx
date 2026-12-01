@@ -153,6 +153,60 @@ describe("Storefront PDP VariantSelector Enhancements", () => {
     expect(html).toContain("In Stock (Ready for Dispatch)");
     expect(html).not.toContain("Selling Fast");
   });
+
+  it("disables size buttons that are out of stock for the currently selected color", () => {
+    const crossColorVariants = [
+      {
+        id: "var-blk-xs",
+        sku: "VL-TEE-BLK-XS",
+        size: "XS",
+        color: "Black",
+        sellingPrice: 1200,
+        discountPrice: null,
+        effectivePrice: 1200,
+        available: false,
+        stock: 0,
+      },
+      {
+        id: "var-blk-m",
+        sku: "VL-TEE-BLK-M",
+        size: "M",
+        color: "Black",
+        sellingPrice: 1200,
+        discountPrice: null,
+        effectivePrice: 1200,
+        available: true,
+        stock: 5,
+      },
+      {
+        id: "var-wht-xs",
+        sku: "VL-TEE-WHT-XS",
+        size: "XS",
+        color: "White",
+        sellingPrice: 1200,
+        discountPrice: null,
+        effectivePrice: 1200,
+        available: true,
+        stock: 4,
+      },
+    ];
+
+    const html = renderToStaticMarkup(
+      <VariantSelector
+        variants={crossColorVariants}
+        productAvailable={true}
+        productSlug="vibe-heavy-tee"
+        productName="Vibe Heavyweight Tee"
+        description="Premium tee"
+      />
+    );
+
+    // Initial selection is Black + M; XS is out of stock for Black even though White + XS is in stock
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*title="XS is out of stock in Black"[^>]*><span>XS<\/span>/);
+    expect(html).toContain('role="tooltip"');
+    expect(html).toContain("XS is out of stock in Black");
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*><span>M<\/span>/);
+  });
 });
 
 describe("Catalog Mapper stock computation", () => {
