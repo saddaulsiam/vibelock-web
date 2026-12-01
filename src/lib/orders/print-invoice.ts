@@ -533,7 +533,7 @@ export function printCustomerInvoice(order: PrintableOrder): void {
                 ${
                   order.taxInvoiceConfig?.registeredBusinessName
                     ? `<h1 class="brand-name">${escapeHtml(order.taxInvoiceConfig.registeredBusinessName)}</h1>`
-                    : `<img src="${typeof window !== "undefined" ? window.location.origin : ""}/logo/workmark/vibelock_wordmark_black_transparent.svg" alt="VibeLock" class="brand-wordmark-img" />`
+                    : `<img src="${typeof window !== "undefined" ? window.location.origin : ""}/logo/wordmark/vibelock_wordmark_black_transparent.svg" alt="VibeLock" class="brand-wordmark-img" />`
                 }
                 ${
                   order.taxInvoiceConfig?.binNumber
