@@ -663,7 +663,9 @@ export async function createPosOrderAction(
           };
 
           return receiptData;
-        });
+        },
+        { maxWait: 10000, timeout: 20000 }
+        );
         break; // POS transaction succeeded
       } catch (txError) {
         if (isOrderNumberCollision(txError) && attempt < MAX_ORDER_NUMBER_COLLISION_RETRIES) {

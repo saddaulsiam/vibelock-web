@@ -223,7 +223,7 @@ export function SearchModal({ isOpen, onClose, categories = [] }: SearchModalPro
               </div>
               {/* VibeLock Wordmark */}
               <Image
-                src="/logo/workmark/vibelock_wordmark_black_transparent.svg"
+                src="/logo/wordmark/vibelock_wordmark_black_transparent.svg"
                 alt="VibeLock"
                 width={150}
                 height={60}
