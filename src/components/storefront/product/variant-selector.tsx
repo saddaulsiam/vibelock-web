@@ -251,7 +251,6 @@ export function VariantSelector({
                     type="button"
                     onClick={() => selectColor(color)}
                     disabled={!available}
-                    title={disabledTitle}
                     aria-pressed={selected}
                     className={`focus-visible:ring-vl-cyan relative flex h-7.5 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-bold tracking-wider uppercase transition-all duration-150 focus-visible:ring-2 focus-visible:outline-none sm:h-8 sm:gap-2 sm:px-3 sm:text-xs ${
                       selected
@@ -332,7 +331,6 @@ export function VariantSelector({
                     type="button"
                     onClick={() => selectSize(size)}
                     disabled={!available}
-                    title={disabledTitle}
                     aria-pressed={selected}
                     className={`focus-visible:ring-vl-cyan flex h-8 min-w-8.5 items-center justify-center rounded-xs border px-2 font-mono text-[11px] font-bold tracking-wider uppercase transition-all duration-150 focus-visible:ring-2 focus-visible:outline-none sm:h-8.5 sm:min-w-9 sm:px-2.5 sm:text-xs ${
                       selected
