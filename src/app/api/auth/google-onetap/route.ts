@@ -1,7 +1,12 @@
 import { isCustomerSuspended } from "@/lib/auth/suspension";
 import { env } from "@/lib/config/env";
 import prisma from "@/lib/prisma/client";
-import { checkLoginRateLimit, clearLoginRateLimit } from "@/lib/security/rate-limit";
+import {
+  checkLoginRateLimit,
+  checkRateLimit,
+  clearLoginRateLimit,
+  getIp,
+} from "@/lib/security/rate-limit";
 import crypto from "crypto";
 import { OAuth2Client } from "google-auth-library";
 import { encode } from "next-auth/jwt";
@@ -12,10 +17,7 @@ const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 days (matches Auth.js s
 export async function POST(request: Request) {
   const googleClientId = env.AUTH_GOOGLE_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   if (!googleClientId) {
-    return NextResponse.json(
-      { error: "Google sign-in is not configured." },
-      { status: 503 }
-    );
+    return NextResponse.json({ error: "Google sign-in is not configured." }, { status: 503 });
   }
 
   let body: { credential?: unknown } | null = null;
@@ -30,7 +32,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Missing Google credential token." }, { status: 400 });
   }
 
-  // 1. Verify Google ID token signature, expiry, issuer, and audience
+  // 1. Pre-verification per-IP rate limiting (defense against invalid-token request abuse)
+  const resolvedIp = await getIp(request.headers);
+  if (resolvedIp && resolvedIp !== "unknown") {
+    try {
+      await checkRateLimit("loginIp", resolvedIp, { skipIp: true });
+    } catch (err) {
+      if (err instanceof Error && err.message === "RATE_LIMIT_EXCEEDED") {
+        return NextResponse.json(
+          { error: "Too many sign-in attempts. Please try again later." },
+          { status: 429 }
+        );
+      }
+    }
+  }
+
+  // 2. Verify Google ID token signature, expiry, issuer, and audience
   let payload;
   try {
     const client = new OAuth2Client(googleClientId);
@@ -45,10 +62,7 @@ export async function POST(request: Request) {
   }
 
   if (!payload?.sub || !payload?.email || !payload.email_verified) {
-    return NextResponse.json(
-      { error: "Google account email must be verified." },
-      { status: 401 }
-    );
+    return NextResponse.json({ error: "Google account email must be verified." }, { status: 401 });
   }
 
   const normalizedEmail = payload.email.toLowerCase();
@@ -143,13 +157,16 @@ export async function POST(request: Request) {
       },
     });
 
+    const forwardedProto = request.headers
+      .get("x-forwarded-proto")
+      ?.split(",")[0]
+      ?.trim()
+      .toLowerCase();
     const useSecureCookies =
       request.url.startsWith("https://") ||
       process.env.AUTH_URL?.startsWith("https://") ||
-      false;
-    const cookieName = useSecureCookies
-      ? "__Secure-authjs.session-token"
-      : "authjs.session-token";
+      forwardedProto === "https";
+    const cookieName = useSecureCookies ? "__Secure-authjs.session-token" : "authjs.session-token";
 
     const jwtToken = await encode({
       token: {
