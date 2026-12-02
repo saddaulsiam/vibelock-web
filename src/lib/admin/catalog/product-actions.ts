@@ -590,6 +590,7 @@ export async function deleteProductAction(
     select: {
       variants: {
         select: {
+          sku: true,
           _count: {
             select: { inventoryTransactions: true, inventoryReservations: true, cartItems: true },
           },
@@ -599,7 +600,13 @@ export async function deleteProductAction(
     },
   });
   if (!product) return { error: "This product no longer exists." };
+  const variantSkus = product.variants.map((v) => v.sku).filter(Boolean);
+  const historicalOrderItems =
+    variantSkus.length > 0
+      ? await prisma.orderItem.count({ where: { sku: { in: variantSkus } } })
+      : 0;
   if (
+    historicalOrderItems > 0 ||
     product._count.reviews > 0 ||
     product.variants.some(
       (variant) =>
@@ -610,7 +617,7 @@ export async function deleteProductAction(
   ) {
     return {
       error:
-        "This product has reviews, cart items, or inventory history. Unpublish it instead of deleting it.",
+        "This product has order history, reviews, cart items, or inventory history. Archive it instead of deleting it.",
     };
   }
   try {
@@ -684,6 +691,52 @@ export async function toggleProductFeaturedAction(
   } catch (error) {
     return {
       error: error instanceof Error ? error.message : "Failed to toggle featured status.",
+    };
+  }
+}
+
+export async function toggleVariantActiveAction(
+  variantId: string,
+  isActive: boolean
+): Promise<AdminActionState & { isActive?: boolean }> {
+  const admin = await requireRole("MANAGER");
+  const parsedId = z.string().uuid().safeParse(variantId);
+  if (!parsedId.success) return { error: "Choose a valid variant." };
+
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      const u = await tx.productVariant.update({
+        where: { id: parsedId.data },
+        data: {
+          isActive,
+          archivedAt: isActive ? null : new Date(),
+        },
+        select: { id: true, sku: true, isActive: true, productId: true },
+      });
+
+      await recordAuditLog({
+        actorId: admin?.id,
+        action: isActive ? "VARIANT_RESTORED" : "VARIANT_ARCHIVED",
+        entityType: "ProductVariant",
+        entityId: u.id,
+        metadata: { sku: u.sku, productId: u.productId, isActive: u.isActive },
+        tx,
+      });
+
+      return u;
+    });
+
+    refreshCatalog();
+    return {
+      error: null,
+      message: updated.isActive
+        ? `Variant ${updated.sku} is now active.`
+        : `Variant ${updated.sku} archived.`,
+      isActive: updated.isActive,
+    };
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Failed to update variant status.",
     };
   }
 }

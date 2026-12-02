@@ -54,8 +54,8 @@ export async function getPosCatalog(options?: {
       const term = options.search.trim();
       where.OR = [
         { name: { contains: term, mode: "insensitive" } },
-        { variants: { some: { sku: { contains: term, mode: "insensitive" } } } },
-        { variants: { some: { color: { contains: term, mode: "insensitive" } } } },
+        { variants: { some: { isActive: true, sku: { contains: term, mode: "insensitive" } } } },
+        { variants: { some: { isActive: true, color: { contains: term, mode: "insensitive" } } } },
       ];
     }
 
@@ -71,7 +71,9 @@ export async function getPosCatalog(options?: {
         categories: {
           select: { id: true, name: true, slug: true, parentId: true },
         },
-        variants: true,
+        variants: {
+          where: { isActive: true },
+        },
       },
     });
 

@@ -253,6 +253,7 @@ export async function POST(req: NextRequest) {
                 name: true,
                 slug: true,
                 variants: {
+                  where: { isActive: true },
                   take: 20, // Inspect up to 20 variants to cover all sizes and colors
                   select: {
                     size: true,

@@ -14,7 +14,7 @@ export interface ReviewProduct {
 
 export interface ReviewItem {
   id: string;
-  userId: string;
+  userId: string | null;
   productId: string;
   rating: number;
   comment: string | null;

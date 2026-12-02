@@ -126,6 +126,8 @@ model User {
   codBlocked     Boolean   @default(false)
   codBlockedAt   DateTime?
   codBlockedById String?
+  isActive       Boolean   @default(true)
+  deactivatedAt  DateTime?
 
   accounts Account[]
 
@@ -141,6 +143,7 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
 
   @@index([codBlocked])
+  @@index([isActive])
 }
 
 model Address {
@@ -281,14 +284,18 @@ model ProductVariant {
   color         String?
   weight        Decimal? @db.Decimal(10, 2)
   costPrice     Decimal  @db.Decimal(12, 2)
-  sellingPrice  Decimal  @db.Decimal(12, 2)
-  discountPrice Decimal? @db.Decimal(12, 2)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  sellingPrice  Decimal   @db.Decimal(12, 2)
+  discountPrice Decimal?  @db.Decimal(12, 2)
+  isActive      Boolean   @default(true)
+  archivedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   cartItems             CartItem[]
   inventoryTransactions InventoryTransaction[]
   inventoryReservations InventoryReservation[]
+
+  @@index([isActive])
 }
 
 model ProductImage {
@@ -603,12 +610,14 @@ model Coupon {
   categories    Category[]   @relation("CouponCategories")
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
+
+  @@index([isActive])
 }
 
 model Review {
   id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   productId String
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   rating    Int // 1 to 5

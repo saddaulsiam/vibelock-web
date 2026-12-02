@@ -61,6 +61,7 @@ export async function bulkDeleteProductsAction(productIds: string[]): Promise<Ad
       name: true,
       variants: {
         select: {
+          sku: true,
           _count: {
             select: { inventoryTransactions: true, inventoryReservations: true, cartItems: true },
           },
@@ -70,6 +71,17 @@ export async function bulkDeleteProductsAction(productIds: string[]): Promise<Ad
     },
   });
 
+  const allSkus = products.flatMap((p) => p.variants.map((v) => v.sku).filter(Boolean));
+  const orderItemsWithSku =
+    allSkus.length > 0
+      ? await prisma.orderItem.findMany({
+          where: { sku: { in: allSkus } },
+          select: { sku: true },
+          distinct: ["sku"],
+        })
+      : [];
+  const skusInOrders = new Set(orderItemsWithSku.map((item) => item.sku));
+
   const safeToDeleteIds: string[] = [];
   const blockedNames: string[] = [];
 
@@ -78,6 +90,7 @@ export async function bulkDeleteProductsAction(productIds: string[]): Promise<Ad
       product._count.reviews > 0 ||
       product.variants.some(
         (v) =>
+          skusInOrders.has(v.sku) ||
           v._count.inventoryTransactions > 0 ||
           v._count.inventoryReservations > 0 ||
           v._count.cartItems > 0

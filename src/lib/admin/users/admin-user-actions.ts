@@ -386,3 +386,66 @@ export async function createAdminUserAction(input: {
     return { success: false, error: "Failed to create administrator profile." };
   }
 }
+
+export async function setAdminUserActiveAction(
+  userId: string,
+  isActive: boolean
+): Promise<{ success: boolean; error?: string }> {
+  const currentAdmin = await requireRole("ADMIN", { throw: true });
+  if (!userId) {
+    return { success: false, error: "User ID is required." };
+  }
+  if (userId === currentAdmin.id && !isActive) {
+    return { success: false, error: "You cannot deactivate your own active session." };
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const targetUser = await tx.user.findUnique({
+        where: { id: userId },
+        select: { id: true, email: true, role: true, isActive: true },
+      });
+      if (!targetUser) {
+        throw new Error("User not found.");
+      }
+
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          isActive,
+          deactivatedAt: isActive ? null : new Date(),
+        },
+      });
+
+      if (!isActive) {
+        await tx.session.deleteMany({ where: { userId } });
+        await tx.passwordResetToken.deleteMany({ where: { userId } });
+      }
+
+      await tx.auditLog.create({
+        data: {
+          actorId: resolveActorId(currentAdmin.id),
+          action: isActive ? "ADMIN_USER_ACTIVATED" : "ADMIN_USER_DEACTIVATED",
+          entityType: "User",
+          entityId: userId,
+          metadata: {
+            targetEmail: targetUser.email,
+            targetRole: targetUser.role,
+            previousActive: targetUser.isActive,
+            newActive: isActive,
+            actorEmail: currentAdmin.email,
+          },
+        },
+      });
+    });
+
+    revalidatePath("/admin/admins");
+    return { success: true };
+  } catch (err: unknown) {
+    console.error("[AdminUserActions] setAdminUserActiveAction error:", err);
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to update user active status.",
+    };
+  }
+}

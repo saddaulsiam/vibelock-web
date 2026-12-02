@@ -520,7 +520,7 @@ export async function createOrderAction(
 
             const orderItemsToCreate = dbCart.items.map((item) => {
               const variant = item.variant;
-              if (!variant || !variant.product || variant.product.status !== "PUBLISHED") {
+              if (!variant || variant.isActive === false || !variant.product || variant.product.status !== "PUBLISHED") {
                 throw new Error("Item unavailable");
               }
 

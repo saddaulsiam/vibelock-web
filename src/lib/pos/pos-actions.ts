@@ -88,8 +88,8 @@ export async function createPosOrderAction(
             if (!v) {
               throw new Error(`Product variant ${item.variantId} not found.`);
             }
-            if (v.product.status !== "PUBLISHED") {
-              throw new Error(`Product "${v.product.name}" is not active for sale.`);
+            if (v.product.status !== "PUBLISHED" || v.isActive === false) {
+              throw new Error(`Product "${v.product.name}" (${v.sku}) is not active for sale.`);
             }
 
             const available = await InventoryService.calculateAvailableQuantity(tx, item.variantId);

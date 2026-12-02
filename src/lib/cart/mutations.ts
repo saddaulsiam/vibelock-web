@@ -116,7 +116,7 @@ export async function addToCart(variantId: string, quantity: number): Promise<Ca
     },
   });
 
-  if (!variant || variant.product.status !== ProductStatus.PUBLISHED) {
+  if (!variant || variant.isActive === false || variant.product.status !== ProductStatus.PUBLISHED) {
     throw new Error("Product variant is unavailable");
   }
 

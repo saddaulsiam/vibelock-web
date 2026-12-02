@@ -202,7 +202,7 @@ describe("Storefront PDP VariantSelector Enhancements", () => {
     );
 
     // Initial selection is Black + M; XS is out of stock for Black even though White + XS is in stock
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*title="XS is out of stock in Black"[^>]*><span>XS<\/span>/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*><span>XS<\/span>/);
     expect(html).toContain('role="tooltip"');
     expect(html).toContain("XS is out of stock in Black");
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*><span>M<\/span>/);

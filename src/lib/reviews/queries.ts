@@ -106,11 +106,16 @@ export async function getProductReviews(productId: string): Promise<{
     verified: r.verified,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
-    user: {
-      id: r.user.id,
-      name: sanitizeReviewerName(r.user.name),
-      image: r.user.image,
-    },
+    user: r.user
+      ? {
+          id: r.user.id,
+          name: sanitizeReviewerName(r.user.name),
+          image: r.user.image,
+        }
+      : {
+          name: "Verified Customer",
+          image: null,
+        },
   }));
 
   const summary = calculateReviewSummary(reviews);
@@ -168,11 +173,16 @@ export async function getUserReviewEligibility(
         verified: existingReviewRaw.verified,
         createdAt: existingReviewRaw.createdAt,
         updatedAt: existingReviewRaw.updatedAt,
-        user: {
-          id: existingReviewRaw.user.id,
-          name: existingReviewRaw.user.name,
-          image: existingReviewRaw.user.image,
-        },
+        user: existingReviewRaw.user
+          ? {
+              id: existingReviewRaw.user.id,
+              name: existingReviewRaw.user.name,
+              image: existingReviewRaw.user.image,
+            }
+          : {
+              name: "Verified Customer",
+              image: null,
+            },
       },
     };
   }
@@ -323,12 +333,18 @@ export async function getAdminReviews(options?: {
     verified: r.verified,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
-    user: {
-      id: r.user.id,
-      name: r.user.name,
-      email: r.user.email,
-      image: r.user.image,
-    },
+    user: r.user
+      ? {
+          id: r.user.id,
+          name: r.user.name,
+          email: r.user.email,
+          image: r.user.image,
+        }
+      : {
+          name: "Deleted Customer",
+          email: null,
+          image: null,
+        },
     product: {
       id: r.product.id,
       name: r.product.name,

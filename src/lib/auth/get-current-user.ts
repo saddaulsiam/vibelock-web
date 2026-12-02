@@ -30,10 +30,11 @@ export async function getCurrentUser() {
         image: true,
         role: true,
         emailVerified: true,
+        isActive: true,
       },
     });
 
-    if (!dbUser) {
+    if (!dbUser || dbUser.isActive === false) {
       return null;
     }
 

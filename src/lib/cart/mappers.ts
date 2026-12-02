@@ -52,19 +52,27 @@ export function mapCart(cart: PrismaCartWithIncludes): CartDTO {
     // Actually, we'll just map the existing quantity, and the UI will evaluate it against `variantSummary.available` (boolean for now, but really needs exact stock if quantity > 1).
     // Let's add availableQuantity to the DTO locally.
 
+    const isVariantPurchasable =
+      item.variant.isActive !== false && item.variant.product.status === "PUBLISHED";
+    const effectiveAvailableQuantity = isVariantPurchasable
+      ? availableQuantity > 0
+        ? availableQuantity
+        : 0
+      : 0;
+
     return {
       id: item.id,
       variantId: item.variant.id,
       quantity: item.quantity,
       variant: {
         ...variantSummary,
-        // Hack: append availableQuantity to the variant summary just for cart, or add it to CartItemDTO
+        available: isVariantPurchasable ? variantSummary.available : false,
       },
       productSlug: item.variant.product.slug,
       productName: item.variant.product.name,
       productImage: primaryImage ? primaryImage.url : null,
       lineTotal: variantSummary.effectivePrice * item.quantity,
-      availableQuantity: availableQuantity > 0 ? availableQuantity : 0,
+      availableQuantity: effectiveAvailableQuantity,
     } as CartItemDTO & { availableQuantity: number };
   });
 

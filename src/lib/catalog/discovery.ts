@@ -14,6 +14,7 @@ const PUBLIC_PRODUCT_INCLUDES = {
   images: true,
   categories: true,
   variants: {
+    where: { isActive: true },
     include: {
       inventoryTransactions: {
         select: { quantity: true },

@@ -406,11 +406,9 @@ export async function deleteAdminCustomerAction(
       }
 
       await tx.session.deleteMany({ where: { userId: cleanId } });
-      await tx.address.deleteMany({ where: { userId: cleanId } });
-      await tx.cart.deleteMany({ where: { userId: cleanId } });
-      await tx.review.deleteMany({ where: { userId: cleanId } });
-      await tx.account.deleteMany({ where: { userId: cleanId } });
-      await tx.passwordResetToken.deleteMany({ where: { userId: cleanId } });
+
+      // Address, Cart, Account, and PasswordResetToken cascade automatically;
+      // Review.userId is set to NULL (onDelete: SetNull) to preserve verified product reviews.
 
       if (customer.email) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -476,6 +474,14 @@ export async function toggleCustomerAccountSuspensionAction(
       if (lockedUsers.length === 0) {
         throw new Error("Customer profile not found.");
       }
+
+      await tx.user.update({
+        where: { id: cleanId },
+        data: {
+          isActive: !suspended,
+          deactivatedAt: suspended ? new Date() : null,
+        },
+      });
 
       await tx.auditLog.create({
         data: {

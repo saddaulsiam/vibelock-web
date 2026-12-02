@@ -120,7 +120,15 @@ export class ShippingService {
     } catch (err) {
       console.error("[ShippingService] Provider shipment creation request failed:", err);
       if (err instanceof Error && err.message.includes("not configured")) {
-        await prisma.shipment.delete({ where: { id: localShipment.id } }).catch(() => {});
+        await prisma.shipment
+          .update({
+            where: { id: localShipment.id },
+            data: {
+              status: "FAILED",
+              failureReason: err.message,
+            },
+          })
+          .catch(() => {});
         throw err;
       }
       // DO NOT update to FAILED on unknown result. Keep it as PENDING to avoid duplicate creation.

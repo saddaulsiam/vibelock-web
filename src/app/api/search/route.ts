@@ -118,6 +118,7 @@ export async function GET(request: NextRequest) {
         images: true,
         categories: true,
         variants: {
+          where: { isActive: true },
           include: {
             inventoryTransactions: { select: { quantity: true } },
             inventoryReservations: {

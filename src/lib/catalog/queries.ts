@@ -15,6 +15,7 @@ const PUBLIC_PRODUCT_INCLUDES = {
   },
   categories: true,
   variants: {
+    where: { isActive: true },
     include: {
       inventoryTransactions: {
         select: { quantity: true },
@@ -145,13 +146,21 @@ export const getCatalogFilterOptions = async (): Promise<{ sizes: string[]; colo
     async () => {
       const [sizes, colors] = await Promise.all([
         prisma.productVariant.findMany({
-          where: { product: { status: ProductStatus.PUBLISHED }, size: { not: null } },
+          where: {
+            isActive: true,
+            product: { status: ProductStatus.PUBLISHED },
+            size: { not: null },
+          },
           select: { size: true },
           distinct: ["size"],
           orderBy: { size: "asc" },
         }),
         prisma.productVariant.findMany({
-          where: { product: { status: ProductStatus.PUBLISHED }, color: { not: null } },
+          where: {
+            isActive: true,
+            product: { status: ProductStatus.PUBLISHED },
+            color: { not: null },
+          },
           select: { color: true },
           distinct: ["color"],
           orderBy: { color: "asc" },
@@ -179,7 +188,7 @@ export const getCategoryBySlug = unstable_cache(
       where: { slug },
     });
 
-    if (!category) return null;
+    if (!category || !category.isActive) return null;
     return mapCategory(category);
   },
   ["category-by-slug"],

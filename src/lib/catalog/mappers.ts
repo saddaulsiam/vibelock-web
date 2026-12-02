@@ -67,7 +67,9 @@ export function mapVariant(variant: PrismaVariantWithInventory): ProductVariantS
     }, 0);
 
     stock = Math.max(0, totalStock - reserved);
-    available = stock > 0;
+    available = variant.isActive === false ? false : stock > 0;
+  } else if (variant.isActive === false) {
+    available = false;
   }
 
   return {

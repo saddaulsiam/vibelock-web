@@ -81,17 +81,32 @@ export const authConfig: NextAuthConfig = {
       // Google logins from automatically hijacking an existing Credentials account.
       // If a user has a credentials account with the same email, they will be rejected with OAuthAccountNotLinked.
       if (account?.provider && account.provider !== "credentials") {
+        if ((user as { isActive?: boolean } | undefined)?.isActive === false) {
+          return false;
+        }
+
         const email = user?.email?.toLowerCase();
         let checkedUserId: string | null = null;
 
         if (email) {
           const dbUser = await prisma.user.findUnique({
             where: { email },
-            select: { id: true },
+            select: { id: true, isActive: true },
           });
           if (dbUser) {
             checkedUserId = dbUser.id;
-            if (await isCustomerSuspended(dbUser.id)) {
+            if (dbUser.isActive === false || (await isCustomerSuspended(dbUser.id))) {
+              return false;
+            }
+          }
+        } else if (user?.id) {
+          const dbUserById = await prisma.user.findUnique({
+            where: { id: user.id },
+            select: { id: true, isActive: true },
+          });
+          if (dbUserById) {
+            checkedUserId = dbUserById.id;
+            if (dbUserById.isActive === false || (await isCustomerSuspended(dbUserById.id))) {
               return false;
             }
           }
@@ -164,13 +179,14 @@ export const authConfig: NextAuthConfig = {
                 id: true,
                 role: true,
                 emailVerified: true,
+                isActive: true,
               },
             },
           },
         });
 
-        // 3. Reject if session record was deleted/revoked
-        if (!dbSession) {
+        // 3. Reject if session record was deleted/revoked or user is deactivated
+        if (!dbSession || dbSession.user?.isActive === false) {
           return null;
         }
 
@@ -310,8 +326,8 @@ export const authConfig: NextAuthConfig = {
               },
             });
           } else {
-            // Check if customer account is suspended
-            if (await isCustomerSuspended(user.id)) {
+            // Check if account is deactivated or suspended
+            if (user.isActive === false || (await isCustomerSuspended(user.id))) {
               try {
                 logSecurityAlert("AUTH_ACCOUNT_SUSPENDED_LOGIN_ATTEMPT", {
                   role: user.role,
@@ -422,8 +438,8 @@ export const authConfig: NextAuthConfig = {
           return null;
         }
 
-        // Check if customer account is suspended
-        if (await isCustomerSuspended(user.id)) {
+        // Check if account is deactivated or suspended
+        if (user.isActive === false || (await isCustomerSuspended(user.id))) {
           try {
             logSecurityAlert("AUTH_ACCOUNT_SUSPENDED_LOGIN_ATTEMPT", {
               role: user.role,
