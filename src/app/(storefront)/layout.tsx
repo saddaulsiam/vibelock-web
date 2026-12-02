@@ -1,9 +1,11 @@
+import { GoogleOneTap } from "@/components/auth/google-one-tap";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 import { MetaPixelProvider } from "@/components/storefront/analytics/meta-pixel-provider";
 import { AnnouncementBar } from "@/components/storefront/layout/announcement-bar";
 import { Footer } from "@/components/storefront/layout/footer";
 import { Header } from "@/components/storefront/layout/header";
 import { getCurrentUser } from "@/lib/auth/get-current-user";
+import { env } from "@/lib/config/env";
 import { resolveEffectiveTrackingPixels } from "@/lib/settings/security-pixel-settings";
 import { getShippingRulesSettings } from "@/lib/settings/shipping-rules-settings";
 import { getGeneralStoreSettings } from "@/lib/settings/store-settings-service";
@@ -74,6 +76,11 @@ export default async function StorefrontLayout({ children }: { children: React.R
         nonce={nonce}
         pixelId={tracking.metaPixelId}
         gtmId={tracking.googleTagManagerId}
+      />
+      <GoogleOneTap
+        clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || env.AUTH_GOOGLE_ID}
+        isAuthenticated={Boolean(user)}
+        nonce={nonce}
       />
       <div
         className="pointer-events-none fixed inset-0 z-0 opacity-70"

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPolicyPage() {
-  const lastUpdated = "November 1, 2026";
+  const lastUpdated = "December 2, 2026";
 
   return (
     <div className="bg-vl-white-300 text-vl-dark-900 flex flex-col">
@@ -68,7 +68,8 @@ export default function PrivacyPolicyPage() {
                   <ul className="list-disc space-y-2 pl-5">
                     <li>
                       <strong>Contact &amp; Identification Data:</strong> Your name, phone number,
-                      email address, and account credentials.
+                      email address, and account credentials (including basic profile information
+                      when you choose to sign in with Google).
                     </li>
                     <li>
                       <strong>Delivery Information:</strong> Shipping street address, city,
@@ -189,6 +190,54 @@ export default function PrivacyPolicyPage() {
                     </a>
                     .
                   </p>
+                </div>
+              </div>
+
+              {/* Section 6: Google Sign-In & Google API Data Usage */}
+              <div className="border-vl-dark-900/10 border bg-white p-6 sm:p-8">
+                <h2 className="font-heading text-vl-dark-900 text-lg font-bold tracking-tight sm:text-xl">
+                  6. Google Sign-In &amp; Google API Services User Data
+                </h2>
+                <div className="text-vl-dark-900/80 mt-4 space-y-3 text-sm leading-relaxed">
+                  <p>
+                    VibeLock is a streetwear and apparel e-commerce platform. When you choose to
+                    sign in using <strong>Google Sign-In</strong> or{" "}
+                    <strong>Google One Tap</strong>, we only request basic authentication scopes (
+                    <code>openid</code>, <code>email</code>, and <code>profile</code>):
+                  </p>
+                  <ul className="list-disc space-y-2 pl-5">
+                    <li>
+                      <strong>Data Accessed:</strong> Your Google account identifier (
+                      <code>sub</code>), verified email address, display name, and profile picture
+                      URL.
+                    </li>
+                    <li>
+                      <strong>How It Is Used:</strong> Strictly to authenticate your VibeLock
+                      customer account, personalize your account profile, and link your orders and
+                      delivery updates.
+                    </li>
+                    <li>
+                      <strong>Limited Use &amp; Prohibited Uses:</strong> VibeLock&apos;s use and
+                      transfer of information received from Google APIs strictly adheres to the{" "}
+                      <strong>Google API Services User Data Policy</strong>, including the Limited
+                      Use requirements. We never sell Google user data, never share it with
+                      advertising brokers, and never use Google APIs or user data to generate
+                      AI-generated non-consensual intimate imagery (NCII) or unrelated content.
+                    </li>
+                    <li>
+                      <strong>Retention &amp; Revocation:</strong> Your Google profile data is
+                      retained only while your VibeLock account remains active. You may delete your
+                      account at any time from your account settings or by emailing{" "}
+                      <a
+                        href="mailto:support@vibelock.bd"
+                        className="text-vl-cyan font-semibold hover:underline"
+                      >
+                        support@vibelock.bd
+                      </a>
+                      , and you can revoke VibeLock&apos;s access at any time from your Google
+                      Account permissions page.
+                    </li>
+                  </ul>
                 </div>
               </div>
             </div>
